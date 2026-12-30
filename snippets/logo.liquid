@@ -1,0 +1,41 @@
+{% doc %}
+  Logo de la marca. Sin imagen, muestra el isotipo del diseño junto al nombre de la tienda.
+
+  @param {image} [image] - Imagen del logo
+  @param {boolean} [light] - Usa texto claro, para fondos oscuros
+{% enddoc %}
+<a class="logo{% if light %} logo--light{% endif %}" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}">
+  {% if image != blank %}
+    {{ image | image_url: height: 132 | image_tag: class: 'logo__image', alt: shop.name, loading: 'eager' }}
+  {% else %}
+    <img src="{{ 'icon-logo.svg' | asset_url }}" width="27" height="27" alt="">
+    <span class="logo__text">{{ shop.name }}</span>
+  {% endif %}
+</a>
+
+{% stylesheet %}
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+  .logo--light {
+    color: #fff;
+  }
+  .logo__image {
+    display: block;
+    width: auto;
+    max-width: 200px;
+    height: auto;
+    max-height: 44px;
+  }
+  .logo__text {
+    font: italic 900 30px/30px var(--font-heading);
+    letter-spacing: -0.75px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+{% endstylesheet %}

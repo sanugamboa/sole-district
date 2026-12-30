@@ -1,0 +1,151 @@
+{% liquid
+  assign s = section.settings
+  assign collection = s.collection
+  if collection == blank
+    assign collection = collections.all
+  endif
+
+  assign title = s.title | strip
+  assign title_end = title | slice: -1, 1
+  if title_end == '.'
+    assign title_length = title.size | minus: 1
+    assign title = title | slice: 0, title_length
+  endif
+
+  assign mobile_width = 100 | divided_by: s.columns_mobile
+  assign desktop_width = 1328 | divided_by: s.columns_desktop
+  capture sizes
+    echo '(min-width: 990px) '
+    echo desktop_width
+    echo 'px, (min-width: 750px) 50vw, '
+    echo mobile_width
+    echo 'vw'
+  endcapture
+%}
+<div
+  class="featured page-width"
+  style="--columns-desktop: {{ s.columns_desktop }}; --columns-mobile: {{ s.columns_mobile }}"
+>
+  <div class="featured__header">
+    <div>
+      {% if s.eyebrow != blank %}
+        <p class="featured__eyebrow">{{ s.eyebrow | escape }}</p>
+      {% endif %}
+      {% if title != blank %}
+        <h2 class="featured__title">
+          {{- title | escape -}}
+          {%- if title_end == '.' -%}<span>.</span>{%- endif -%}
+        </h2>
+      {% endif %}
+    </div>
+    {% if s.link_label != blank and s.link_url != blank %}
+      {% render 'arrow-link', label: s.link_label, url: s.link_url %}
+    {% endif %}
+  </div>
+
+  {% if collection.products.size > 0 %}
+    <ul class="featured__grid" role="list">
+      {% for product in collection.products limit: s.products_to_show %}
+        <li>
+          {% render 'product-card',
+            product: product,
+            show_vendor: s.show_vendor,
+            show_price: s.show_price,
+            show_color: s.show_color,
+            show_badges: s.show_badges,
+            sizes: sizes
+          %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="featured__empty">{{ 'general.empty' | t }}</p>
+  {% endif %}
+</div>
+
+{% stylesheet %}
+  .featured {
+    padding-block: 48px 64px;
+  }
+  .featured__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    column-gap: 24px;
+  }
+  .featured__eyebrow {
+    margin: 0;
+    color: var(--color-accent-dark);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    letter-spacing: 1.96px;
+    text-transform: uppercase;
+  }
+  .featured__title {
+    margin: 0;
+    padding-top: 4px;
+    font: 900 clamp(44px, 4.766vw, 68px) / 1 var(--font-heading);
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .featured__title span {
+    color: var(--color-accent-dark);
+  }
+  .featured__grid {
+    display: grid;
+    grid-template-columns: repeat(var(--columns-mobile), minmax(0, 1fr));
+    gap: 32px 12px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .featured__empty {
+    margin: 24px 0 0;
+  }
+  @media (min-width: 750px) {
+    .featured__grid {
+      grid-template-columns: repeat(min(2, var(--columns-desktop)), minmax(0, 1fr));
+      column-gap: 20px;
+    }
+  }
+  @media (min-width: 990px) {
+    .featured__grid {
+      grid-template-columns: repeat(var(--columns-desktop), minmax(0, 1fr));
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Featured Products",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Texto superior", "default": "01 / La selección" },
+    { "type": "text", "id": "title", "label": "Título", "default": "Últimos drops.", "info": "Si termina en punto, el punto se muestra en color de acento." },
+    { "type": "header", "content": "Productos" },
+    { "type": "collection", "id": "collection", "label": "Colección", "info": "Si está vacía se muestran todos los productos." },
+    { "type": "range", "id": "products_to_show", "label": "Cantidad de productos", "min": 1, "max": 24, "step": 1, "default": 4 },
+    { "type": "range", "id": "columns_desktop", "label": "Columnas en desktop", "min": 1, "max": 6, "step": 1, "default": 4 },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "label": "Columnas en mobile",
+      "options": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" }
+      ],
+      "default": "2"
+    },
+    { "type": "header", "content": "Tarjeta de producto" },
+    { "type": "checkbox", "id": "show_vendor", "label": "Mostrar marca", "default": true },
+    { "type": "checkbox", "id": "show_price", "label": "Mostrar precio", "default": true },
+    { "type": "checkbox", "id": "show_color", "label": "Mostrar color", "default": true, "info": "Usa la opción Color del producto o el metafield custom.color." },
+    { "type": "checkbox", "id": "show_badges", "label": "Mostrar etiquetas", "default": true, "info": "Usa los tags Nuevo y Clásico del producto." },
+    { "type": "header", "content": "Botón de catálogo" },
+    { "type": "text", "id": "link_label", "label": "Texto", "default": "Ver catálogo" },
+    { "type": "url", "id": "link_url", "label": "Enlace", "default": "/collections/all" }
+  ],
+  "presets": [{ "name": "Featured Products" }]
+}
+{% endschema %}

@@ -1,0 +1,177 @@
+{% liquid
+  assign s = section.settings
+  assign total = section.blocks.size
+  if total > 0
+    assign repeats = 12.0 | divided_by: total | ceil
+  endif
+%}
+{% if total > 0 %}
+  <marquee-ticker
+    class="marquee{% if s.animate %} marquee--animated{% endif %}{% if s.pause_on_hover %} marquee--pause{% endif %}"
+    data-speed="{{ s.speed }}"
+    {% if s.direction == 'right' %}
+      style="--marquee-direction: reverse"
+    {% endif %}
+  >
+    <div class="marquee__track">
+      {% liquid
+        assign groups = 1
+        if s.animate
+          assign groups = 2
+        endif
+      %}
+      {% for group in (1..groups) %}
+        <ul class="marquee__group" role="list" {% if group > 1 %}aria-hidden="true"{% endif %}>
+          {% for i in (1..repeats) %}
+            {% assign original = false %}
+            {% if group == 1 and i == 1 %}{% assign original = true %}{% endif %}
+            {% for block in section.blocks %}
+              <li
+                class="marquee__item"
+                {% if original %}
+                  {{ block.shopify_attributes }}
+                {% else %}
+                  aria-hidden="true"
+                {% endif %}
+              >
+                {% if s.separator == 'asterisk' %}
+                  <img src="{{ 'icon-asterisk.svg' | asset_url }}" width="14" height="14" alt="">
+                {% elsif s.custom_separator != blank %}
+                  <span aria-hidden="true">{{ s.custom_separator | escape }}</span>
+                {% endif %}
+                <span>{{ block.settings.text | escape }}</span>
+              </li>
+            {% endfor %}
+          {% endfor %}
+        </ul>
+      {% endfor %}
+    </div>
+  </marquee-ticker>
+{% endif %}
+
+{% stylesheet %}
+  .marquee {
+    display: block;
+    overflow: hidden;
+    background: var(--color-accent);
+    color: var(--color-ink);
+  }
+  .marquee__track {
+    display: flex;
+    width: max-content;
+  }
+  .marquee:not(.marquee--animated) .marquee__track {
+    padding-left: max(var(--page-gutter), calc((100vw - var(--page-width)) / 2 + var(--page-gutter)));
+  }
+  .marquee__group {
+    display: flex;
+    flex: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .marquee__item {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 44px;
+    padding-right: 28px;
+    font: 800 18px/28px var(--font-heading);
+    letter-spacing: 2.16px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .marquee__item img {
+    flex: none;
+  }
+  .marquee--animated .marquee__track {
+    animation: marquee-scroll var(--marquee-duration, 40s) linear infinite var(--marquee-direction, normal);
+  }
+  .marquee--pause:hover .marquee__track {
+    animation-play-state: paused;
+  }
+  @keyframes marquee-scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee--animated .marquee__track {
+      animation: none;
+    }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  /* Convierte la velocidad (px/s) en duración, para que no dependa de la cantidad de mensajes. */
+  if (!customElements.get('marquee-ticker')) {
+    customElements.define(
+      'marquee-ticker',
+      class extends HTMLElement {
+        connectedCallback() {
+          const group = this.querySelector('.marquee__group');
+          this.observer = new ResizeObserver(() => {
+            const speed = Number(this.dataset.speed);
+            if (speed > 0) this.style.setProperty('--marquee-duration', `${group.offsetWidth / speed}s`);
+          });
+          this.observer.observe(group);
+        }
+
+        disconnectedCallback() {
+          this.observer.disconnect();
+        }
+      }
+    );
+  }
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Marquee",
+  "max_blocks": 12,
+  "settings": [
+    {
+      "type": "select",
+      "id": "separator",
+      "label": "Símbolo separador",
+      "options": [
+        { "value": "asterisk", "label": "Asterisco del diseño" },
+        { "value": "custom", "label": "Personalizado" }
+      ],
+      "default": "asterisk"
+    },
+    { "type": "text", "id": "custom_separator", "label": "Símbolo personalizado", "default": "/", "visible_if": "{{ section.settings.separator == 'custom' }}" },
+    { "type": "header", "content": "Animación" },
+    { "type": "checkbox", "id": "animate", "label": "Activar animación", "default": true },
+    { "type": "range", "id": "speed", "label": "Velocidad", "min": 20, "max": 200, "step": 10, "unit": "px", "default": 50, "info": "Píxeles por segundo." },
+    {
+      "type": "select",
+      "id": "direction",
+      "label": "Dirección",
+      "options": [
+        { "value": "left", "label": "Hacia la izquierda" },
+        { "value": "right", "label": "Hacia la derecha" }
+      ],
+      "default": "left"
+    },
+    { "type": "checkbox", "id": "pause_on_hover", "label": "Pausar al pasar el cursor", "default": true }
+  ],
+  "blocks": [
+    {
+      "type": "message",
+      "name": "Mensaje",
+      "settings": [{ "type": "text", "id": "text", "label": "Texto", "default": "Street culture" }]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Marquee",
+      "blocks": [
+        { "type": "message", "settings": { "text": "Street culture" } },
+        { "type": "message", "settings": { "text": "Sneakers seleccionadas" } },
+        { "type": "message", "settings": { "text": "Desde la calle" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

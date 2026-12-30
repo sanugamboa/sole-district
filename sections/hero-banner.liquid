@@ -1,0 +1,275 @@
+{% liquid
+  assign s = section.settings
+  assign eyebrow_parts = s.eyebrow | split: '/'
+  assign title_tag = 'h2'
+  assign loading = 'lazy'
+  assign priority = 'auto'
+  if section.index == 1
+    assign title_tag = 'h1'
+    assign loading = 'eager'
+    assign priority = 'high'
+  endif
+  assign image = s.image | default: s.image_mobile
+%}
+<div class="hero{% if s.image_mobile != blank %} hero--mobile-image{% endif %}">
+  <picture class="hero__media">
+    {% if s.image_mobile != blank %}
+      <source
+        media="(max-width: 749px)"
+        srcset="
+          {{ s.image_mobile | image_url: width: 480 }} 480w,
+          {{ s.image_mobile | image_url: width: 750 }} 750w,
+          {{ s.image_mobile | image_url: width: 1100 }} 1100w,
+          {{ s.image_mobile | image_url: width: 1500 }} 1500w
+        "
+        sizes="100vw"
+      >
+    {% endif %}
+    {% if image != blank %}
+      {{
+        image
+        | image_url: width: 3000
+        | image_tag:
+          class: 'hero__image',
+          widths: '750, 1100, 1500, 2000, 2560, 3000',
+          sizes: '100vw',
+          loading: loading,
+          fetchpriority: priority
+      }}
+    {% else %}
+      <img
+        class="hero__image"
+        src="{{ 'hero-default.png' | asset_url }}"
+        width="1536"
+        height="864"
+        alt=""
+        loading="{{ loading }}"
+        fetchpriority="{{ priority }}"
+      >
+    {% endif %}
+  </picture>
+
+  <div class="hero__inner page-width">
+    <div class="hero__content">
+      {% if s.eyebrow != blank %}
+        <p class="hero__eyebrow">
+          {% for part in eyebrow_parts %}
+            {% unless forloop.first %}<span class="hero__slash">/</span>{% endunless %}
+            <span>{{ part | strip | escape }}</span>
+          {% endfor %}
+        </p>
+      {% endif %}
+      {% if s.title_line_1 != blank or s.title_line_2 != blank %}
+        <{{ title_tag }} class="hero__title">
+          {% if s.title_line_1 != blank %}<span>{{ s.title_line_1 | escape }}</span>{% endif %}
+          {% if s.title_line_2 != blank %}<span class="hero__title-accent">{{ s.title_line_2 | escape }}</span>{% endif %}
+        </{{ title_tag }}>
+      {% endif %}
+      {% if s.description != blank %}
+        <p class="hero__description">{{ s.description | escape | newline_to_br }}</p>
+      {% endif %}
+      {% if s.button_label != blank and s.button_link != blank %}
+        <a class="hero__button" href="{{ s.button_link }}">
+          {{ s.button_label | escape }}
+          <img src="{{ 'icon-arrow-right.svg' | asset_url }}" width="20" height="20" alt="">
+        </a>
+      {% endif %}
+    </div>
+    {% if s.show_indicator %}
+      <p class="hero__indicator">
+        {% if s.indicator_number != blank %}
+          <span class="hero__indicator-number">{{ s.indicator_number | escape }}</span>
+        {% endif %}
+        <span class="hero__indicator-line" aria-hidden="true"></span>
+        {% if s.indicator_text != blank %}<span>{{ s.indicator_text | escape }}</span>{% endif %}
+      </p>
+    {% endif %}
+  </div>
+</div>
+
+{% stylesheet %}
+  .hero {
+    position: relative;
+    display: flex;
+    min-height: 520px;
+    overflow: hidden;
+    background: #101010;
+    color: #fff;
+  }
+  .hero__media {
+    position: absolute;
+    inset: 0;
+  }
+  .hero__media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, #0b0b0b91, #0b0b0b00 74%);
+  }
+  .hero__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .hero__inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding-block: 18px;
+  }
+  .hero__content {
+    min-width: 0;
+  }
+  .hero__content > * {
+    margin: 0;
+  }
+  .hero__eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    letter-spacing: 2.66px;
+    text-transform: uppercase;
+  }
+  .hero__eyebrow::before {
+    content: '';
+    width: 28px;
+    height: 2px;
+    background: var(--color-accent);
+  }
+  .hero__slash,
+  .hero__title-accent,
+  .hero__indicator-number {
+    color: var(--color-accent);
+  }
+  .hero__title {
+    padding-top: 16px;
+    font: italic 900 clamp(76px, 8.9vw, 128px) / 0.8 var(--font-heading);
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+  }
+  .hero__title span {
+    display: block;
+  }
+  .hero__description {
+    max-width: 330px;
+    padding-top: 24px;
+    color: #f0eeeb;
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .hero__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 48px;
+    padding: 8px 24px;
+    background: var(--color-accent);
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .hero__content > .hero__button:not(:first-child) {
+    margin-top: 28px;
+  }
+  .hero__button img {
+    flex: none;
+    transition: translate 0.2s;
+  }
+  .hero__button:hover img {
+    translate: 4px 0;
+  }
+  .hero__button:focus-visible {
+    outline-color: #fff;
+  }
+  .hero__indicator {
+    position: absolute;
+    right: var(--page-gutter);
+    bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    letter-spacing: 1.96px;
+  }
+  .hero__indicator-line {
+    width: 44px;
+    height: 1px;
+    background: #ffffffb3;
+  }
+
+  @media (max-width: 749px) {
+    .hero {
+      min-height: 640px;
+    }
+    .hero__media {
+      bottom: 45%;
+    }
+    .hero__image {
+      object-position: 78% center;
+    }
+    .hero__media::after {
+      background: linear-gradient(to top, #101010, #10101000 60%);
+    }
+    .hero--mobile-image .hero__media {
+      bottom: 0;
+    }
+    .hero--mobile-image .hero__image {
+      object-position: center;
+    }
+    .hero--mobile-image .hero__media::after {
+      background: linear-gradient(to top, #0b0b0be6 25%, #0b0b0b00 80%);
+    }
+    .hero__inner {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      gap: 32px;
+      padding-block: 240px 28px;
+    }
+    .hero__eyebrow {
+      font-size: 12px;
+      letter-spacing: 2px;
+    }
+    .hero__indicator {
+      position: static;
+      align-self: flex-end;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Hero Banner",
+  "settings": [
+    { "type": "header", "content": "Imágenes" },
+    { "type": "image_picker", "id": "image", "label": "Imagen desktop", "info": "Si está vacía se muestra la imagen del diseño." },
+    { "type": "image_picker", "id": "image_mobile", "label": "Imagen mobile", "info": "Opcional. Si está vacía se usa la imagen desktop." },
+    { "type": "header", "content": "Contenido" },
+    { "type": "text", "id": "eyebrow", "label": "Texto superior de campaña", "default": "Drop 01 / Street essentials", "info": "El carácter / se muestra en color de acento." },
+    { "type": "text", "id": "title_line_1", "label": "Título, línea 1", "default": "LA CALLE" },
+    { "type": "text", "id": "title_line_2", "label": "Título, línea 2", "default": "ES TUYA." },
+    { "type": "textarea", "id": "description", "label": "Descripción", "default": "Sneakers con identidad. Clásicos que no fallan y nuevas siluetas para dejar huella." },
+    { "type": "header", "content": "Botón" },
+    { "type": "text", "id": "button_label", "label": "Texto del botón", "default": "Explorar catálogo" },
+    { "type": "url", "id": "button_link", "label": "Enlace del botón", "default": "/collections/all" },
+    { "type": "header", "content": "Indicador inferior" },
+    { "type": "checkbox", "id": "show_indicator", "label": "Mostrar indicador", "default": true },
+    { "type": "text", "id": "indicator_number", "label": "Número", "default": "01" },
+    { "type": "text", "id": "indicator_text", "label": "Texto", "default": "THE DISTRICT" }
+  ],
+  "presets": [{ "name": "Hero Banner" }]
+}
+{% endschema %}

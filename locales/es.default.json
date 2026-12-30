@@ -10,7 +10,8 @@
   "product": {
     "variant": "Variante",
     "add_to_cart": "Agregar al carrito",
-    "sold_out": "Agotado"
+    "sold_out": "Agotado",
+    "from_price_html": "Desde {{ price }}"
   },
   "cart": {
     "empty": "Tu carrito está vacío",
@@ -23,5 +24,13 @@
   "password": {
     "label": "Contraseña",
     "enter": "Entrar"
+  },
+  "header": {
+    "menu": "Menú",
+    "navigation": "Navegación principal",
+    "cart_count": {
+      "one": "Carrito, {{ count }} artículo",
+      "other": "Carrito, {{ count }} artículos"
+    }
   }
 }

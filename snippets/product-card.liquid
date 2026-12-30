@@ -1,12 +1,168 @@
 {% doc %}
   Tarjeta de producto.
 
+  Color: valor de la opción "Color" o, si no existe, metafield custom.color.
+  Etiquetas: se muestran los tags "Nuevo" y "Clásico".
+
   @param {product} product - Producto a mostrar
+  @param {boolean} [show_vendor] - Muestra la marca (por defecto, true)
+  @param {boolean} [show_price] - Muestra el precio (por defecto, true)
+  @param {boolean} [show_color] - Muestra el color (por defecto, true)
+  @param {boolean} [show_badges] - Muestra las etiquetas (por defecto, true)
+  @param {string} [sizes] - Atributo sizes de la imagen
 {% enddoc %}
-<a href="{{ product.url }}">
-  {% if product.featured_image %}
-    {{ product.featured_image | image_url: width: 600 | image_tag: loading: 'lazy' }}
+{% liquid
+  assign show_vendor = show_vendor | default: true, allow_false: true
+  assign show_price = show_price | default: true, allow_false: true
+  assign show_color = show_color | default: true, allow_false: true
+  assign show_badges = show_badges | default: true, allow_false: true
+  assign sizes = sizes | default: '(min-width: 990px) 277px, 50vw'
+
+  assign color = ''
+  if show_color
+    assign variant = product.selected_or_first_available_variant
+    for option in product.options_with_values
+      assign option_name = option.name | downcase
+      if option_name == 'color' or option_name == 'colour'
+        assign option_index = option.position | minus: 1
+        assign color = variant.options[option_index]
+        break
+      endif
+    endfor
+    if color == blank
+      assign color = product.metafields.custom.color.value
+    endif
+  endif
+%}
+<a class="product-card" href="{{ product.url }}">
+  <div class="product-card__media">
+    {% if product.featured_image %}
+      {{
+        product.featured_image
+        | image_url: width: 1100
+        | image_tag: class: 'product-card__image', loading: 'lazy', widths: '277, 400, 554, 750, 1100', sizes: sizes
+      }}
+    {% else %}
+      {{ 'product-1' | placeholder_svg_tag: 'product-card__image' }}
+    {% endif %}
+    {% if show_badges %}
+      <div class="product-card__badges">
+        {% for tag in product.tags %}
+          {% assign tag_handle = tag | handleize %}
+          {% case tag_handle %}
+            {% when 'nuevo' %}
+              <span class="product-card__badge">{{ tag }}</span>
+            {% when 'clasico', 'clásico' %}
+              <span class="product-card__badge product-card__badge--dark">{{ tag }}</span>
+          {% endcase %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+  {% if show_vendor and product.vendor != blank %}
+    <div class="product-card__vendor">{{ product.vendor }}</div>
   {% endif %}
-  <div>{{ product.title }}</div>
-  <div>{{ product.price | money }}</div>
+  <div class="product-card__row">
+    <div class="product-card__title">{{ product.title }}</div>
+    {% if show_price %}
+      <div class="product-card__price">
+        {% assign price = product.price | money %}
+        {% if product.price_varies %}
+          {{ 'product.from_price_html' | t: price: price }}
+        {% else %}
+          {{ price }}
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+  {% if color != blank %}
+    <div class="product-card__color">{{ color }}</div>
+  {% endif %}
 </a>
+
+{% stylesheet %}
+  .product-card {
+    display: block;
+    min-width: 0;
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+  .product-card__media {
+    position: relative;
+    aspect-ratio: 277 / 199.273;
+    margin-bottom: 12px;
+    overflow: hidden;
+    background: var(--color-media);
+  }
+  .product-card__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 0.3s;
+  }
+  .product-card:hover .product-card__image {
+    scale: 1.03;
+  }
+  .product-card__badges {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .product-card__badge {
+    padding: 4px 10px;
+    background: var(--color-accent);
+    color: var(--color-ink);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+  .product-card__badge--dark {
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .product-card__vendor {
+    margin-bottom: 2px;
+    color: var(--color-muted);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    letter-spacing: 1.26px;
+    text-transform: uppercase;
+  }
+  .product-card__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 12px;
+    font-weight: 700;
+  }
+  .product-card__title {
+    min-width: 0;
+    font-size: 18px;
+    line-height: 24.75px;
+    overflow-wrap: anywhere;
+  }
+  .product-card__price {
+    padding-top: 3px;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  .product-card__color {
+    padding-top: 4px;
+    color: var(--color-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  @media (min-width: 990px) {
+    .product-card__row {
+      flex-wrap: nowrap;
+    }
+  }
+{% endstylesheet %}

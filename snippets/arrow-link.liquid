@@ -1,0 +1,49 @@
+{% doc %}
+  Enlace con flecha diagonal.
+
+  @param {string} label - Texto del enlace
+  @param {string} url - Destino
+  @param {boolean} [light] - Versión clara y sin subrayado, para fondos oscuros
+{% enddoc %}
+{% liquid
+  assign icon = 'icon-arrow-up-right.svg'
+  if light
+    assign icon = 'icon-arrow-up-right-light.svg'
+  endif
+%}
+<a class="arrow-link{% if light %} arrow-link--light{% endif %}" href="{{ url }}">
+  <span>{{ label | escape }}</span>
+  <img src="{{ icon | asset_url }}" width="18" height="18" alt="">
+</a>
+
+{% stylesheet %}
+  .arrow-link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .arrow-link span {
+    text-decoration: underline;
+    text-underline-position: from-font;
+  }
+  .arrow-link--light {
+    color: #fff;
+  }
+  .arrow-link--light:not(:hover) span {
+    text-decoration: none;
+  }
+  .arrow-link img {
+    transition: translate 0.2s;
+  }
+  .arrow-link:hover img {
+    translate: 2px -2px;
+  }
+{% endstylesheet %}

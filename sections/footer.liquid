@@ -1,15 +1,51 @@
-<div class="container nav">
-  <span>&copy; {{ 'now' | date: '%Y' }} {{ shop.name }}</span>
-  {% for link in section.settings.menu.links %}
-    <a href="{{ link.url }}">{{ link.title }}</a>
-  {% endfor %}
+{% assign s = section.settings %}
+<div class="footer">
+  <div class="footer__inner page-width">
+    {% render 'logo', image: s.logo, light: true %}
+    {% if s.tagline != blank %}
+      <p class="footer__tagline">{{ s.tagline | escape }}</p>
+    {% endif %}
+    {% if s.link_label != blank and s.link_url != blank %}
+      {% render 'arrow-link', label: s.link_label, url: s.link_url, light: true %}
+    {% endif %}
+  </div>
 </div>
+
+{% stylesheet %}
+  .footer {
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .footer__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-block: 28px;
+  }
+  .footer__tagline {
+    margin: 0;
+    color: #e2dfda;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  @media (max-width: 749px) {
+    .footer__inner {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+  }
+{% endstylesheet %}
 
 {% schema %}
 {
   "name": "Footer",
   "settings": [
-    { "type": "link_list", "id": "menu", "label": "Menú", "default": "footer" }
+    { "type": "image_picker", "id": "logo", "label": "Logo", "info": "Si está vacío se muestra el logo del diseño con el nombre de la tienda." },
+    { "type": "text", "id": "tagline", "label": "Eslogan", "default": "Sneakers con identidad." },
+    { "type": "text", "id": "link_label", "label": "Texto del botón de catálogo", "default": "Ver catálogo" },
+    { "type": "url", "id": "link_url", "label": "Enlace del botón de catálogo", "default": "/collections/all" }
   ]
 }
 {% endschema %}

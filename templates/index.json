@@ -1,4 +1,17 @@
 {
-  "sections": { "text": { "type": "rich-text", "settings": {} } },
-  "order": ["text"]
+  "sections": {
+    "hero": { "type": "hero-banner", "settings": {} },
+    "marquee": {
+      "type": "marquee",
+      "blocks": {
+        "message_1": { "type": "message", "settings": { "text": "Street culture" } },
+        "message_2": { "type": "message", "settings": { "text": "Sneakers seleccionadas" } },
+        "message_3": { "type": "message", "settings": { "text": "Desde la calle" } }
+      },
+      "block_order": ["message_1", "message_2", "message_3"],
+      "settings": {}
+    },
+    "featured_products": { "type": "featured-products", "settings": {} }
+  },
+  "order": ["hero", "marquee", "featured_products"]
 }
