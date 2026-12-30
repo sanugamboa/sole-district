@@ -1,0 +1,17 @@
+<div class="container nav">
+  <a href="{{ routes.root_url }}">{{ shop.name }}</a>
+  {% for link in section.settings.menu.links %}
+    <a href="{{ link.url }}">{{ link.title }}</a>
+  {% endfor %}
+  <a href="{{ routes.search_url }}">{{ 'general.search' | t }}</a>
+  <a href="{{ routes.cart_url }}">{{ 'general.cart' | t }} ({{ cart.item_count }})</a>
+</div>
+
+{% schema %}
+{
+  "name": "Header",
+  "settings": [
+    { "type": "link_list", "id": "menu", "label": "Menú", "default": "main-menu" }
+  ]
+}
+{% endschema %}

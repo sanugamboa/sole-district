@@ -1,0 +1,27 @@
+{
+  "general": {
+    "search": "Buscar",
+    "cart": "Carrito",
+    "collections": "Colecciones",
+    "empty": "No hay resultados",
+    "not_found": "Página no encontrada",
+    "back_home": "Volver al inicio"
+  },
+  "product": {
+    "variant": "Variante",
+    "add_to_cart": "Agregar al carrito",
+    "sold_out": "Agotado"
+  },
+  "cart": {
+    "empty": "Tu carrito está vacío",
+    "quantity": "Cantidad",
+    "remove": "Eliminar",
+    "total": "Total",
+    "update": "Actualizar",
+    "checkout": "Finalizar compra"
+  },
+  "password": {
+    "label": "Contraseña",
+    "enter": "Entrar"
+  }
+}

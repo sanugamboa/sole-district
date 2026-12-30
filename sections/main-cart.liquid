@@ -1,0 +1,30 @@
+<div class="container">
+  <h1>{{ 'general.cart' | t }}</h1>
+  {% if cart.item_count == 0 %}
+    <p>{{ 'cart.empty' | t }}</p>
+  {% else %}
+    <form action="{{ routes.cart_url }}" method="post">
+      {% for item in cart.items %}
+        <p>
+          <a href="{{ item.url }}">{{ item.title }}</a>
+          <input
+            type="number"
+            name="updates[]"
+            value="{{ item.quantity }}"
+            min="0"
+            aria-label="{{ 'cart.quantity' | t }}"
+          >
+          {{ item.final_line_price | money }}
+          <a href="{{ item.url_to_remove }}">{{ 'cart.remove' | t }}</a>
+        </p>
+      {% endfor %}
+      <p>{{ 'cart.total' | t }}: {{ cart.total_price | money }}</p>
+      <button type="submit" name="update">{{ 'cart.update' | t }}</button>
+      <button type="submit" name="checkout">{{ 'cart.checkout' | t }}</button>
+    </form>
+  {% endif %}
+</div>
+
+{% schema %}
+{ "name": "Carrito", "settings": [] }
+{% endschema %}

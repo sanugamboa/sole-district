@@ -1,0 +1,12 @@
+{% doc %}
+  Tarjeta de producto.
+
+  @param {product} product - Producto a mostrar
+{% enddoc %}
+<a href="{{ product.url }}">
+  {% if product.featured_image %}
+    {{ product.featured_image | image_url: width: 600 | image_tag: loading: 'lazy' }}
+  {% endif %}
+  <div>{{ product.title }}</div>
+  <div>{{ product.price | money }}</div>
+</a>

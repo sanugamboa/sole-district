@@ -1,0 +1,15 @@
+<div class="container nav">
+  <span>&copy; {{ 'now' | date: '%Y' }} {{ shop.name }}</span>
+  {% for link in section.settings.menu.links %}
+    <a href="{{ link.url }}">{{ link.title }}</a>
+  {% endfor %}
+</div>
+
+{% schema %}
+{
+  "name": "Footer",
+  "settings": [
+    { "type": "link_list", "id": "menu", "label": "Menú", "default": "footer" }
+  ]
+}
+{% endschema %}

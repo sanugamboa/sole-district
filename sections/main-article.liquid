@@ -1,0 +1,9 @@
+<article class="container">
+  <h1>{{ article.title }}</h1>
+  <p>{{ article.published_at | time_tag: format: 'date' }}</p>
+  {{ article.content }}
+</article>
+
+{% schema %}
+{ "name": "Artículo", "settings": [] }
+{% endschema %}

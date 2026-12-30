@@ -1,0 +1,4 @@
+{
+  "sections": { "text": { "type": "rich-text", "settings": {} } },
+  "order": ["text"]
+}

@@ -1,0 +1,15 @@
+<div class="container">
+  <h1>{{ 'general.collections' | t }}</h1>
+  {% paginate collections by 24 %}
+    <div class="grid">
+      {% for collection in collections %}
+        <a href="{{ collection.url }}">{{ collection.title }}</a>
+      {% endfor %}
+    </div>
+    {{ paginate | default_pagination }}
+  {% endpaginate %}
+</div>
+
+{% schema %}
+{ "name": "Lista de colecciones", "settings": [] }
+{% endschema %}

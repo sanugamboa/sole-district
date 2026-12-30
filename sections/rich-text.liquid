@@ -1,0 +1,17 @@
+<div class="container">
+  {% if section.settings.heading != blank %}
+    <h2>{{ section.settings.heading }}</h2>
+  {% endif %}
+  {{ section.settings.text }}
+</div>
+
+{% schema %}
+{
+  "name": "Texto",
+  "settings": [
+    { "type": "inline_richtext", "id": "heading", "label": "Título", "default": "Título" },
+    { "type": "richtext", "id": "text", "label": "Texto", "default": "<p>Contenido de ejemplo.</p>" }
+  ],
+  "presets": [{ "name": "Texto" }]
+}
+{% endschema %}
