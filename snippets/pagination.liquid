@@ -1,0 +1,60 @@
+{% doc %}
+  Paginación numerada.
+
+  @param {paginate} paginate - Objeto paginate de la lista actual
+{% enddoc %}
+{% if paginate.pages > 1 %}
+  {% if paginate.previous %}
+    <a class="pagination__item" href="{{ paginate.previous.url }}" rel="prev">{{ 'pagination.previous' | t }}</a>
+  {% endif %}
+  {% for part in paginate.parts %}
+    {% if part.is_link %}
+      <a class="pagination__item" href="{{ part.url }}">{{ part.title }}</a>
+    {% elsif part.title == paginate.current_page %}
+      <span class="pagination__item pagination__item--current" aria-current="page">{{ part.title }}</span>
+    {% else %}
+      <span class="pagination__item pagination__item--gap">{{ part.title }}</span>
+    {% endif %}
+  {% endfor %}
+  {% if paginate.next %}
+    <a class="pagination__item" href="{{ paginate.next.url }}" rel="next">{{ 'pagination.next' | t }}</a>
+  {% endif %}
+{% endif %}
+
+{% stylesheet %}
+  .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 48px;
+  }
+  .pagination:not(:has(*)) {
+    display: none;
+  }
+  .pagination__item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid #1515144d;
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    text-decoration: none;
+  }
+  a.pagination__item:hover {
+    border-color: var(--color-ink);
+  }
+  .pagination__item--current {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .pagination__item--gap {
+    border-color: transparent;
+  }
+{% endstylesheet %}

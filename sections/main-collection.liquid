@@ -1,18 +1,565 @@
-<div class="container">
-  <h1>{{ collection.title }}</h1>
-  {{ collection.description }}
-  {% paginate collection.products by 24 %}
-    <div class="grid">
-      {% for product in collection.products %}
-        {% render 'product-card', product: product %}
-      {% else %}
-        <p>{{ 'general.empty' | t }}</p>
-      {% endfor %}
+{% liquid
+  assign s = section.settings
+  assign title = s.title | strip | default: collection.title
+  assign title_end = title | slice: -1, 1
+  if title_end == '.'
+    assign title_length = title.size | minus: 1
+    assign title = title | slice: 0, title_length
+  endif
+
+  assign vendor_filter = null
+  for filter in collection.filters
+    if filter.param_name == 'filter.p.vendor'
+      assign vendor_filter = filter
+      break
+    endif
+  endfor
+
+  assign sort_values = 'price-ascending,price-descending,title-ascending,title-descending,created-descending' | split: ','
+  assign sort_keys = 'sort_price_asc,sort_price_desc,sort_name_asc,sort_name_desc,sort_newest' | split: ','
+
+  assign mobile_width = 100 | divided_by: s.columns_mobile
+  assign desktop_width = 1328 | divided_by: s.columns_desktop
+  capture sizes
+    echo '(min-width: 990px) '
+    echo desktop_width
+    echo 'px, (min-width: 750px) 50vw, '
+    echo mobile_width
+    echo 'vw'
+  endcapture
+%}
+{% paginate collection.products by s.products_per_page %}
+  <catalog-products
+    class="catalog page-width"
+    style="--columns-desktop: {{ s.columns_desktop }}; --columns-mobile: {{ s.columns_mobile }}"
+    data-section-id="{{ section.id }}"
+    data-page-size="{{ s.products_per_page }}"
+    data-pages="{{ paginate.pages }}"
+    data-total="{{ paginate.items }}"
+    data-count-one="{{ 'collection.count' | t: count: 1 }}"
+    data-count-other="{{ 'collection.count' | t: count: 0 }}"
+    data-label-previous="{{ 'pagination.previous' | t }}"
+    data-label-next="{{ 'pagination.next' | t }}"
+  >
+    {% if s.eyebrow != blank %}
+      <p class="catalog__eyebrow">{{ s.eyebrow | escape }}</p>
+    {% endif %}
+    <h1 class="catalog__title">
+      {{- title | escape -}}
+      {%- if title_end == '.' -%}<span>.</span>{%- endif -%}
+    </h1>
+
+    {% if s.show_search or s.show_vendor_filter or s.show_sort %}
+      <form class="catalog__toolbar" action="{{ collection.url }}" method="get">
+        {% if s.show_search %}
+          <label class="catalog__field catalog__field--search">
+            <span class="catalog__label">{{ 'general.search' | t }}</span>
+            <input
+              class="catalog__control"
+              type="search"
+              name="q"
+              placeholder="{{ s.search_placeholder | escape }}"
+              autocomplete="off"
+            >
+          </label>
+        {% endif %}
+
+        {% if s.show_vendor_filter %}
+          <label class="catalog__field{% if vendor_filter == null %} catalog__field--js{% endif %}">
+            <span class="catalog__label">{{ 'collection.vendor' | t }}</span>
+            <span class="catalog__select">
+              <select
+                class="catalog__control"
+                name="{% if vendor_filter %}{{ vendor_filter.param_name }}{% else %}vendor{% endif %}"
+              >
+                <option value="">{{ 'collection.all_vendors' | t }}</option>
+                {% if vendor_filter %}
+                  {% for value in vendor_filter.values %}
+                    <option value="{{ value.value | escape }}" {% if value.active %}selected{% endif %}>
+                      {{- value.label | escape -}}
+                    </option>
+                  {% endfor %}
+                {% else %}
+                  {% for vendor in collection.all_vendors %}
+                    <option value="{{ vendor | escape }}">{{ vendor | escape }}</option>
+                  {% endfor %}
+                {% endif %}
+              </select>
+              <img src="{{ 'icon-chevron-down.svg' | asset_url }}" width="10" height="6" alt="">
+            </span>
+          </label>
+        {% endif %}
+
+        {% if s.show_sort %}
+          <label class="catalog__field catalog__field--sort">
+            <span class="catalog__label">{{ 'collection.sort' | t }}</span>
+            <span class="catalog__select">
+              <select class="catalog__control" name="sort_by">
+                <option value="">{{ 'collection.sort_featured' | t }}</option>
+                {% for value in sort_values %}
+                  {% assign sort_key = 'collection.' | append: sort_keys[forloop.index0] %}
+                  <option value="{{ value }}" {% if collection.sort_by == value %}selected{% endif %}>
+                    {{- sort_key | t -}}
+                  </option>
+                {% endfor %}
+              </select>
+              <img src="{{ 'icon-chevron-down.svg' | asset_url }}" width="10" height="6" alt="">
+            </span>
+          </label>
+        {% endif %}
+        <noscript>
+          <button class="catalog__control" type="submit">{{ 'collection.apply' | t }}</button>
+        </noscript>
+      </form>
+    {% endif %}
+
+    <div class="catalog__results" tabindex="-1">
+      <p class="catalog__count{% unless s.show_count %} visually-hidden{% endunless %}" role="status">
+        {{- 'collection.count' | t: count: paginate.items -}}
+      </p>
+      <ul class="catalog__grid" role="list">
+        {% for product in collection.products %}
+          {% capture search_text %}
+            {{ product.title }} {{ product.vendor }} {{ product.metafields.custom.color.value }}
+            {% for option in product.options_with_values %}
+              {% assign option_name = option.name | downcase %}
+              {% if option_name == 'color' or option_name == 'colour' %}{{ option.values | join: ' ' }}{% endif %}
+            {% endfor %}
+          {% endcapture %}
+          <li data-vendor="{{ product.vendor | escape }}" data-search="{{ search_text | strip_newlines | strip | escape }}">
+            {% render 'product-card',
+              product: product,
+              show_vendor: s.show_vendor,
+              show_price: s.show_price,
+              show_color: s.show_color,
+              show_badges: s.show_badges,
+              sizes: sizes
+            %}
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="catalog__empty" {% if paginate.items > 0 %}hidden{% endif %}>{{ s.empty_message | escape }}</p>
+      <nav class="pagination" aria-label="{{ 'pagination.label' | t }}">
+        {%- render 'pagination', paginate: paginate -%}
+      </nav>
     </div>
-    {{ paginate | default_pagination }}
-  {% endpaginate %}
-</div>
+  </catalog-products>
+{% endpaginate %}
+
+{% stylesheet %}
+  .catalog {
+    display: block;
+    min-height: 702px;
+    padding-block: 64px;
+  }
+  .catalog__eyebrow {
+    margin: 0;
+    color: var(--color-accent-dark);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    letter-spacing: 1.96px;
+    text-transform: uppercase;
+  }
+  .catalog__title {
+    margin: 0;
+    padding-top: 4px;
+    font: 900 clamp(60px, 7.5vw, 108px) / 1 var(--font-heading);
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .catalog__title span {
+    color: var(--color-accent-dark);
+  }
+  .catalog__toolbar {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: 32px;
+    padding-block: 16px;
+    border-block: 1px solid #15151426;
+  }
+  .catalog__field {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .catalog__field--search {
+    width: 240px;
+  }
+  .catalog__field--sort {
+    margin-left: auto;
+  }
+  .catalog__label {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+  }
+  .catalog__select {
+    position: relative;
+    display: block;
+  }
+  .catalog__select img {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+  .catalog__control {
+    display: block;
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #1515144d;
+    border-radius: 0;
+    background: none;
+    color: var(--color-ink);
+    font: 400 14px/normal var(--font-body);
+    appearance: none;
+  }
+  .catalog__control::placeholder {
+    color: #15151480;
+    opacity: 1;
+  }
+  .catalog__select .catalog__control {
+    min-width: 128.5px;
+    padding: 0 28px 0 16px;
+    background: var(--color-paper);
+    text-overflow: ellipsis;
+    cursor: pointer;
+    field-sizing: content;
+  }
+  .catalog__field--sort .catalog__control {
+    min-width: 131.5px;
+  }
+  .catalog__results {
+    scroll-margin-top: 90px;
+    outline: none;
+    transition: opacity 0.2s;
+  }
+  .catalog[aria-busy='true'] .catalog__results {
+    opacity: 0.5;
+  }
+  .catalog__count {
+    margin: 0;
+    padding-top: 20px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .catalog__grid {
+    display: grid;
+    grid-template-columns: repeat(var(--columns-mobile), minmax(0, 1fr));
+    gap: 32px 12px;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .catalog__empty {
+    margin: 0;
+    padding-block: 40px;
+    text-align: center;
+  }
+
+  @media (max-width: 749px) {
+    .catalog {
+      min-height: 0;
+      padding-block: 40px 64px;
+    }
+    .catalog__toolbar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .catalog__field--search {
+      grid-column: 1 / -1;
+      width: auto;
+    }
+    .catalog__field--sort {
+      margin-left: 0;
+    }
+    .catalog__select .catalog__control {
+      min-width: 0;
+      field-sizing: fixed;
+    }
+    /* 16px evita que iOS haga zoom al enfocar. */
+    .catalog__control,
+    .catalog__select .catalog__control {
+      font-size: 16px;
+    }
+  }
+  @media (min-width: 750px) {
+    .catalog__grid {
+      grid-template-columns: repeat(min(2, var(--columns-desktop)), minmax(0, 1fr));
+      column-gap: 20px;
+    }
+  }
+  @media (min-width: 990px) {
+    .catalog__grid {
+      grid-template-columns: repeat(var(--columns-desktop), minmax(0, 1fr));
+    }
+  }
+  @media (scripting: none) {
+    .catalog__field--search,
+    .catalog__field--js {
+      display: none;
+    }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  /*
+   * Orden, paginación y filtro de marca (si está activo en Shopify) los resuelve el servidor con la
+   * Section Rendering API. Shopify no permite buscar texto dentro de una colección: en ese caso se
+   * recorren todas sus páginas, en el orden elegido, y se filtran las tarjetas aquí.
+   */
+  if (!customElements.get('catalog-products')) {
+    customElements.define(
+      'catalog-products',
+      class extends HTMLElement {
+        connectedCallback() {
+          this.form = this.querySelector('.catalog__toolbar');
+          this.results = this.querySelector('.catalog__results');
+          this.cache = new Map();
+          this.listeners = new AbortController();
+          const { signal } = this.listeners;
+
+          this.form?.addEventListener(
+            'submit',
+            (event) => {
+              event.preventDefault();
+              this.applyForm();
+            },
+            { signal }
+          );
+          this.form?.addEventListener('change', (event) => event.target.matches('select') && this.applyForm(), {
+            signal,
+          });
+          this.form?.elements.namedItem('q')?.addEventListener(
+            'input',
+            () => {
+              clearTimeout(this.timer);
+              this.timer = setTimeout(() => this.applyForm({ replace: true }), 300);
+            },
+            { signal }
+          );
+          this.results.addEventListener('click', (event) => this.onPageClick(event), { signal });
+          window.addEventListener(
+            'popstate',
+            () => {
+              this.syncForm();
+              this.load();
+            },
+            { signal }
+          );
+
+          this.syncForm();
+          if (this.needsScan(new URL(window.location.href))) this.load();
+        }
+
+        disconnectedCallback() {
+          clearTimeout(this.timer);
+          this.listeners.abort();
+          this.request?.abort();
+        }
+
+        get fields() {
+          return this.form ? [...this.form.elements].filter((field) => field.name) : [];
+        }
+
+        syncForm() {
+          const params = new URLSearchParams(window.location.search);
+          this.fields.forEach((field) => {
+            field.value = params.get(field.name) ?? '';
+            if (field.selectedIndex === -1) field.selectedIndex = 0;
+          });
+        }
+
+        applyForm({ replace = false } = {}) {
+          clearTimeout(this.timer);
+          const url = new URL(window.location.href);
+          this.fields.forEach((field) => {
+            const value = field.value.trim();
+            if (value) url.searchParams.set(field.name, value);
+            else url.searchParams.delete(field.name);
+          });
+          url.searchParams.delete('page');
+          if (url.href === window.location.href) return;
+          this.go(url, replace);
+        }
+
+        onPageClick(event) {
+          const link = event.target.closest('a.pagination__item');
+          if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          const page = new URL(link.href).searchParams.get('page') ?? '1';
+          this.go(this.pageUrl(Number(page)));
+          this.results.focus({ preventScroll: true });
+          this.results.scrollIntoView();
+        }
+
+        go(url, replace = false) {
+          window.history[replace ? 'replaceState' : 'pushState']({}, '', url);
+          return this.load();
+        }
+
+        pageUrl(page) {
+          const url = new URL(window.location.href);
+          if (page > 1) url.searchParams.set('page', page);
+          else url.searchParams.delete('page');
+          return url;
+        }
+
+        needsScan(url) {
+          return ['q', 'vendor'].some(
+            (name) => this.form?.elements.namedItem(name) && url.searchParams.get(name)?.trim()
+          );
+        }
+
+        async load() {
+          this.request?.abort();
+          const request = new AbortController();
+          this.request = request;
+          this.setAttribute('aria-busy', 'true');
+          try {
+            const url = new URL(window.location.href);
+            const page = Number(url.searchParams.get('page')) || 1;
+            const view = this.needsScan(url)
+              ? await this.scan(url, page, request.signal)
+              : { ...(await this.fetchPage(url, page, request.signal)), page };
+            if (!request.signal.aborted) this.render(view);
+          } catch (error) {
+            if (error.name !== 'AbortError') console.error('catalog-products', error);
+          } finally {
+            if (this.request === request) this.removeAttribute('aria-busy');
+          }
+        }
+
+        async fetchPage(current, page, signal) {
+          const url = new URL(current);
+          url.searchParams.delete('q');
+          url.searchParams.delete('vendor');
+          url.searchParams.set('page', page);
+          url.searchParams.set('section_id', this.dataset.sectionId);
+          if (this.cache.has(url.href)) return this.cache.get(url.href);
+
+          const response = await fetch(url, { signal });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+          const { total, pages } = html.querySelector('catalog-products').dataset;
+          const result = {
+            items: [...html.querySelectorAll('.catalog__grid > li')],
+            total: Number(total),
+            pages: Number(pages),
+          };
+          this.cache.set(url.href, result);
+          return result;
+        }
+
+        async scan(url, page, signal) {
+          const first = await this.fetchPage(url, 1, signal);
+          const items = [...first.items];
+          const batchSize = 4;
+          for (let start = 2; start <= first.pages; start += batchSize) {
+            const length = Math.min(batchSize, first.pages - start + 1);
+            const batch = await Promise.all(
+              Array.from({ length }, (_, index) => this.fetchPage(url, start + index, signal))
+            );
+            batch.forEach((result) => items.push(...result.items));
+          }
+
+          const terms = this.normalize(url.searchParams.get('q') ?? '').split(/\s+/).filter(Boolean);
+          const vendor = url.searchParams.get('vendor');
+          const matches = items.filter((item) => {
+            if (vendor && item.dataset.vendor !== vendor) return false;
+            const text = this.normalize(item.dataset.search);
+            return terms.every((term) => text.includes(term));
+          });
+
+          const size = Number(this.dataset.pageSize);
+          const pages = Math.max(1, Math.ceil(matches.length / size));
+          const current = Math.min(page, pages);
+          return {
+            items: matches.slice((current - 1) * size, current * size),
+            total: matches.length,
+            pages,
+            page: current,
+          };
+        }
+
+        normalize(text) {
+          return text
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+        }
+
+        render({ items, total, pages, page }) {
+          this.querySelector('.catalog__grid').replaceChildren(...items.map((item) => document.importNode(item, true)));
+          this.querySelector('.catalog__empty').hidden = total > 0;
+          this.querySelector('.catalog__count').textContent =
+            total === 1 ? this.dataset.countOne : this.dataset.countOther.replace('0', total);
+          this.querySelector('.pagination').replaceChildren(...this.paginationItems(page, pages));
+        }
+
+        paginationItems(page, pages) {
+          if (pages <= 1) return [];
+          const create = (text, target, modifier) => {
+            const item = document.createElement(target ? 'a' : 'span');
+            item.className = `pagination__item${modifier ? ` pagination__item--${modifier}` : ''}`;
+            item.textContent = text;
+            if (target) item.href = this.pageUrl(target);
+            if (modifier === 'current') item.setAttribute('aria-current', 'page');
+            return item;
+          };
+          const nodes = [];
+          if (page > 1) nodes.push(create(this.dataset.labelPrevious, page - 1));
+          let last = 0;
+          for (let number = 1; number <= pages; number += 1) {
+            if (number !== 1 && number !== pages && Math.abs(number - page) > 2) continue;
+            if (number - last > 1) nodes.push(create('…', null, 'gap'));
+            nodes.push(number === page ? create(number, null, 'current') : create(number, number));
+            last = number;
+          }
+          if (page < pages) nodes.push(create(this.dataset.labelNext, page + 1));
+          return nodes;
+        }
+      }
+    );
+  }
+{% endjavascript %}
 
 {% schema %}
-{ "name": "Colección", "settings": [] }
+{
+  "name": "Catálogo",
+  "settings": [
+    { "type": "header", "content": "Encabezado" },
+    { "type": "text", "id": "eyebrow", "label": "Texto superior", "default": "01 / La selección" },
+    { "type": "text", "id": "title", "label": "Título", "default": "Catálogo.", "info": "Si está vacío se usa el nombre de la colección. Un punto final se muestra en color de acento." },
+    { "type": "header", "content": "Buscador y filtros" },
+    { "type": "checkbox", "id": "show_search", "label": "Mostrar buscador", "default": true },
+    { "type": "text", "id": "search_placeholder", "label": "Placeholder del buscador", "default": "Nombre, marca o color", "visible_if": "{{ section.settings.show_search }}" },
+    { "type": "checkbox", "id": "show_vendor_filter", "label": "Filtro por marca", "default": true, "info": "Las marcas son los proveedores de los productos." },
+    { "type": "checkbox", "id": "show_sort", "label": "Selector de ordenamiento", "default": true, "info": "Destacados usa el orden definido en la colección." },
+    { "type": "checkbox", "id": "show_count", "label": "Mostrar contador de resultados", "default": true },
+    { "type": "header", "content": "Cuadrícula" },
+    { "type": "range", "id": "products_per_page", "label": "Productos por página", "min": 2, "max": 48, "step": 2, "default": 12 },
+    { "type": "range", "id": "columns_desktop", "label": "Columnas en desktop", "min": 1, "max": 6, "step": 1, "default": 4 },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "label": "Columnas en mobile",
+      "options": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" }
+      ],
+      "default": "2"
+    },
+    { "type": "text", "id": "empty_message", "label": "Mensaje sin resultados", "default": "No encontramos sneakers con esos criterios." },
+    { "type": "header", "content": "Tarjeta de producto" },
+    { "type": "checkbox", "id": "show_vendor", "label": "Mostrar marca", "default": true },
+    { "type": "checkbox", "id": "show_price", "label": "Mostrar precio", "default": true },
+    { "type": "checkbox", "id": "show_color", "label": "Mostrar color", "default": true, "info": "Usa la opción Color del producto o el metafield custom.color." },
+    { "type": "checkbox", "id": "show_badges", "label": "Mostrar etiquetas", "default": true, "info": "Usa los tags Nuevo y Clásico del producto." }
+  ]
+}
 {% endschema %}
